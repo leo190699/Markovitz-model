@@ -69,6 +69,10 @@ The output includes:
 - `minimum_Volatility.py`: Main script for portfolio optimization.
 - `README.md`: Project documentation.
 
+## Limitations
+- `mu` and `S` are estimated on a single ~6-month (128 trading-day) window for 20 assets. This is a marginally identified covariance estimate at best, even with Ledoit-Wolf shrinkage, and the EMA expected-return vector is dominated by estimation noise over such a short window. The efficient frontier should be read as a minimum-variance exercise on this one historical window, not as a return forecast.
+- Rounding continuous optimal weights to whole shares (discrete allocation) can violate the 2% minimum-weight constraint for high-priced assets (e.g. a €2,000+ share price exceeding a 2% budget on a mid-size portfolio). The notebook now uses `DiscreteAllocation` and prints an explicit warning whenever this happens.
+
 ## Future Improvements
 - Extend the model to incorporate expected returns for mean-variance optimization.
 - Allow dynamic constraints based on user input.
