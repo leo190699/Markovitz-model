@@ -1,85 +1,37 @@
-# Portfolio Optimization using Historical Volatility
+# Minimum-variance portfolio in euros
 
-This project demonstrates a portfolio optimization strategy using historical volatility to minimize portfolio risk while adhering to predefined constraints. The method utilizes historical market data to compute the covariance matrix and optimize the portfolio weights accordingly.
+[Open the notebook](minimum_Volatility.ipynb) to compare the initial holdings, a continuous minimum-variance portfolio and a whole-share allocation. All 20 positions must stay between **2% and 10%** of starting equity. The code reports the remaining cash and the trade needed for each position.
 
-## Overview
-The optimization process involves solving the following quadratic programming problem:
+![Illustrative efficient frontier based on synthetic prices](efficient_frontier.png)
 
-$$
-\begin{aligned}
-    &\underset{\mathbf{w}}{\text{minimize}} & & \mathbf{w}^T \Sigma \mathbf{w} \\
-    &\text{subject to} & & \sum_{j=1}^{n} w_j = 1 \\
-    & & & w_j \geq 0, \quad j = 1, \ldots, N \\
-    & & & w_j \leq 0.10, \quad j = 1, \ldots, N \\
-    & & & w_j \geq 0.02, \quad j = 1, \ldots, N
-\end{aligned}
-$$
+## Run locally
 
-### Key Concepts
-1. **Historical Volatility:** The optimization leverages historical price data to compute the covariance matrix $$\( \Sigma \)$$ of asset returns, which represents the interdependencies and variances of the assets in the portfolio.
-2. **Portfolio Weights $$\( \mathbf{w} \)$$ :** The weights represent the proportion of the total portfolio allocated to each asset.
-3. **Risk Minimization:** The objective is to minimize the portfolio's overall risk (variance) while adhering to allocation constraints.
+Use Python 3.11–3.13 from the repository root.
 
-### Constraints
-- The sum of all portfolio weights must equal 1.
-- Each asset's weight must be at least 2% of the portfolio.
-- Each asset's weight cannot exceed 10% of the portfolio.
-- All weights must be non-negative.
+```bash
+git clone https://github.com/leo190699/Markovitz-model.git
+cd Markovitz-model
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m jupyter lab minimum_Volatility.ipynb
+```
 
-## Implementation
+The notebook and tests work offline after installation. The default example uses 128 simulated price dates, fictional identifiers and seed 42. The three committed graphs illustrate that example. New figures go to `output/simulated/` or `output/historical/`.
 
-### Steps
-1. **Data Collection:**
-   - Historical price data for the selected portfolio assets is downloaded using `yfinance`.
-   - Foreign exchange rates are retrieved to ensure all asset prices are converted to a common currency (EUR).
+## Reproduce the historical study
 
-2. **Covariance Matrix Calculation:**
-   - The covariance matrix of historical returns is computed to capture the relationships between asset volatilities.
+Set `USE_MARKET_DATA = True` in the first code cell, then run all cells. The download covers 4 June 2024 through 4 December 2024 inclusive. The original 20 tickers, quantities and listing currencies are in [portfolio.py](portfolio.py). The [issuer's listing table](https://www.ishares.com/uk/individual/en/products/258441/ishares-physical-gold) lists IGLN.L in USD. Each FX series is quoted in EUR per unit of the foreign currency.
 
-3. **Optimization:**
-   - A quadratic programming solver is used to find the optimal weights that minimize portfolio variance while satisfying the constraints.
+Adjusted prices drive the return estimates. Closing prices on the last common date determine portfolio value and share counts. Quotes are aligned by ticker. FX conversion uses only quotes available on or before that date, with a five-day maximum age. Missing tickers cause an error. Historical availability and corporate-action adjustments depend on the data provider.
 
-4. **Portfolio Value Calculation:**
-   - The final portfolio value is computed based on the last available prices and optimized weights.
+## Method and limitations
 
-### Dependencies
-- Python 3.x
-- `numpy`
-- `pandas`
-- `yfinance`
-- `scipy`
+1. Estimate annualized covariance with constant-correlation Ledoit–Wolf shrinkage. Estimate exponential mean returns for the frontier.
+2. Minimize $w^\top\Sigma w$ with full investment and per-asset bounds. Trace efficient portfolios up to the maximum feasible return and plot the achieved volatility.
+3. Solve a separate mixed-integer linear program minimizing the absolute euro distance from the target under the same bounds and a cash budget. The solution may retain cash. Infeasibility raises an error.
 
-### Usage
-1. Clone the repository:
-   ```bash
-   git clone <https://github.com/fogaing/Markovitz-for-Github>
-   ```
-2. Run the script:
-   ```bash
-   python minimum_Volatility.py
-   ```
+The whole-share step tracks the continuous solution. It does not directly minimize integer portfolio variance. Estimating 20 return series from six months of data makes the frontier sensitive to the sample window. The calculation excludes trading costs and taxes.
 
-## Results
-The output includes:
-- Optimized portfolio weights.
-- Total portfolio value in EUR.
-- Risk minimization achieved through historical volatility.
-
-## File Structure
-- `minimum_Volatility.py`: Main script for portfolio optimization.
-- `README.md`: Project documentation.
-
-## Limitations
-- `mu` and `S` are estimated on a single ~6-month (128 trading-day) window for 20 assets. This is a marginally identified covariance estimate at best, even with Ledoit-Wolf shrinkage, and the EMA expected-return vector is dominated by estimation noise over such a short window. The efficient frontier should be read as a minimum-variance exercise on this one historical window, not as a return forecast.
-- Rounding continuous optimal weights to whole shares (discrete allocation) can violate the 2% minimum-weight constraint for high-priced assets (e.g. a €2,000+ share price exceeding a 2% budget on a mid-size portfolio). The notebook now uses `DiscreteAllocation` and prints an explicit warning whenever this happens.
-
-## Future Improvements
-- Extend the model to incorporate expected returns for mean-variance optimization.
-- Allow dynamic constraints based on user input.
-- Explore the impact of different look-back periods for historical volatility calculations.
-
-## License
-This project is licensed under the MIT License.
-
-## Contact
-For questions or suggestions, feel free to contact me.
+[Compare weights](weights_comparison_real_name.png) · [Inspect target share counts](shares_allocation.png)
